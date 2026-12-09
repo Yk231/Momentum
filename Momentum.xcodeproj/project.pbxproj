@@ -29,25 +29,6 @@
 		DA03D9CA30C7BC54009D9F57 /* MomentumUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MomentumUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		DA03D9E230C7BD35009D9F57 /* Exceptions for "MomentumTests" folder in "MomentumTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Tests/ActivityStatsTests.swift,
-				Tests/LiftMathTests.swift,
-			);
-			target = DA03D9BF30C7BC54009D9F57 /* MomentumTests */;
-		};
-		DA03D9E330C7BD35009D9F57 /* Exceptions for "MomentumTests" folder in "MomentumUITests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Tests/ActivityStatsTests.swift,
-				Tests/LiftMathTests.swift,
-			);
-			target = DA03D9C930C7BC54009D9F57 /* MomentumUITests */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		DA03D9B530C7BC52009D9F57 /* Momentum */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -56,10 +37,6 @@
 		};
 		DA03D9C330C7BC54009D9F57 /* MomentumTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				DA03D9E230C7BD35009D9F57 /* Exceptions for "MomentumTests" folder in "MomentumTests" target */,
-				DA03D9E330C7BD35009D9F57 /* Exceptions for "MomentumTests" folder in "MomentumUITests" target */,
-			);
 			path = MomentumTests;
 			sourceTree = "<group>";
 		};
