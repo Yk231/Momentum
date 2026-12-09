@@ -35,16 +35,6 @@
 			path = Momentum;
 			sourceTree = "<group>";
 		};
-		DA03D9C330C7BC54009D9F57 /* MomentumTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MomentumTests;
-			sourceTree = "<group>";
-		};
-		DA03D9CD30C7BC54009D9F57 /* MomentumUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MomentumUITests;
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,8 +66,6 @@
 			isa = PBXGroup;
 			children = (
 				DA03D9B530C7BC52009D9F57 /* Momentum */,
-				DA03D9C330C7BC54009D9F57 /* MomentumTests */,
-				DA03D9CD30C7BC54009D9F57 /* MomentumUITests */,
 				DA03D9B430C7BC52009D9F57 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -130,9 +118,6 @@
 			dependencies = (
 				DA03D9C230C7BC54009D9F57 /* PBXTargetDependency */,
 			);
-			fileSystemSynchronizedGroups = (
-				DA03D9C330C7BC54009D9F57 /* MomentumTests */,
-			);
 			name = MomentumTests;
 			packageProductDependencies = (
 			);
@@ -152,9 +137,6 @@
 			);
 			dependencies = (
 				DA03D9CC30C7BC54009D9F57 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				DA03D9CD30C7BC54009D9F57 /* MomentumUITests */,
 			);
 			name = MomentumUITests;
 			packageProductDependencies = (

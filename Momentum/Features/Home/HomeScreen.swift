@@ -10,6 +10,7 @@ struct HomeScreen: View {
     @Query private var foods: [FoodEntry]
     @Query private var liftSets: [LiftSet]
     @Query private var photos: [ProgressPhoto]
+    @Query private var sessions: [WorkoutSession]
     @Query(sort: \Goal.updatedAt, order: .reverse) private var goals: [Goal]
 
     @AppStorage("weightUnit") private var unit: WeightUnit = .lb
@@ -28,6 +29,7 @@ struct HomeScreen: View {
     // In-memory filtering is fine for an MVP; switch to #Predicate queries as data grows.
     private var dayFoods: [FoodEntry] { foods.filter { calendar.isDate($0.date, inSameDayAs: selectedDate) } }
     private var daySets: [LiftSet] { liftSets.filter { calendar.isDate($0.date, inSameDayAs: selectedDate) } }
+    private var daySessions: [WorkoutSession] { sessions.filter { calendar.isDate($0.day, inSameDayAs: selectedDate) } }
 
     /// Weigh-ins up to the end of the selected day, so a past day shows what you weighed then.
     private var weightsAsOfDay: [WeightEntry] {
@@ -49,7 +51,7 @@ struct HomeScreen: View {
                         selectedTab = .diet
                     }
 
-                    TrainingCard(sets: daySets, unit: unit) {
+                    TrainingCard(sets: daySets, sessions: daySessions, unit: unit) {
                         selectedTab = .workouts
                     }
 
@@ -57,7 +59,7 @@ struct HomeScreen: View {
                         showingAddWeight = true
                     }
 
-                    PhotoGalleryCard()
+                    PhotoGalleryCard(day: selectedDate)
                 }
                 .padding()
             }
@@ -271,8 +273,10 @@ struct MacroBar: View {
 // MARK: - Training card
 
 struct TrainingCard: View {
-    /// Today's sets.
+    /// The selected day's sets.
     let sets: [LiftSet]
+    /// Routines attached to the selected day (may have no sets yet).
+    let sessions: [WorkoutSession]
     let unit: WeightUnit
     let onOpen: () -> Void
 
@@ -291,16 +295,20 @@ struct TrainingCard: View {
     }
 
     private var routineNames: String {
-        Set(byMovement.compactMap { $0.movement.routine?.name }).sorted().joined(separator: " + ")
+        let names = sessions.compactMap { $0.routine?.name } + byMovement.compactMap { $0.movement.routine?.name }
+        return Set(names).sorted().joined(separator: " + ")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "Training", systemImage: "dumbbell",
-                       actionTitle: sets.isEmpty ? "Start" : "Open", action: onOpen)
+                       actionTitle: sets.isEmpty && sessions.isEmpty ? "Start" : "Open", action: onOpen)
 
             if sets.isEmpty {
-                Text("No sets logged yet today.")
+                if !routineNames.isEmpty {
+                    Text(routineNames).font(.title3.bold())
+                }
+                Text(sessions.isEmpty ? "No workout logged." : "No sets logged yet.")
                     .foregroundStyle(.secondary)
             } else {
                 if !routineNames.isEmpty {
@@ -313,7 +321,7 @@ struct TrainingCard: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(byMovement.prefix(4)) { summary in
+                    ForEach(byMovement) { summary in
                         HStack {
                             Text(summary.movement.name)
                             Spacer()

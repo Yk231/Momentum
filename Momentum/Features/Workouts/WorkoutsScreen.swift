@@ -1,39 +1,81 @@
 import SwiftUI
 import SwiftData
 
-/// Workouts tab: routine folders (Push / Pull / Legs …).
+/// Workouts tab: the selected day's workout, then routine folders (Push / Pull / Legs …).
+/// The day is shared with Home and Diet, so picking a past day lets you back-fill it.
 struct WorkoutsScreen: View {
+    @Binding var day: Date
+
     @Environment(\.modelContext) private var context
     @Query(sort: \Routine.order) private var routines: [Routine]
+    @Query private var sessions: [WorkoutSession]
     @AppStorage("didSeedRoutines") private var didSeed = false
 
     @State private var showingNewRoutine = false
     @State private var newRoutineName = ""
+    @State private var renaming: Routine?
+    @State private var renameText = ""
+    @State private var pendingDelete: Routine?
+
+    private var daySessions: [WorkoutSession] {
+        sessions
+            .filter { Calendar.current.isDate($0.day, inSameDayAs: day) && $0.routine != nil }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(routines) { routine in
-                    NavigationLink(value: routine) {
-                        RoutineRow(routine: routine)
+                Section(day.dayTitle) {
+                    if daySessions.isEmpty {
+                        Text("No workout yet. Open a routine and tap Start.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(daySessions) { session in
+                        if let routine = session.routine {
+                            NavigationLink(value: routine) {
+                                Label(routine.name, systemImage: "checkmark.circle.fill")
+                                    .foregroundStyle(.primary)
+                            }
+                            .contextMenu {
+                                // Detaches the routine from this day; logged sets are kept.
+                                Button("Remove from this day", systemImage: "minus.circle", role: .destructive) {
+                                    context.delete(session)
+                                }
+                            }
+                        }
                     }
                 }
-                .onDelete(perform: delete)
-                .onMove(perform: move)
+
+                Section("Routines") {
+                    ForEach(routines) { routine in
+                        NavigationLink(value: routine) {
+                            RoutineRow(routine: routine)
+                        }
+                        .contextMenu {
+                            Button("Rename", systemImage: "pencil") { startRenaming(routine) }
+                            Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = routine }
+                        }
+                    }
+                    // No .onDelete: it would bring back swipe-to-delete. Edit mode is for reordering.
+                    .onMove(perform: move)
+                }
             }
             .overlay {
                 if routines.isEmpty {
-                    ContentUnavailableView("No routines", systemImage: "folder",
+                    ContentUnavailableView("No routines", systemImage: "figure.strengthtraining.traditional",
                                            description: Text("Tap the folder button to create one."))
                 }
             }
             .navigationTitle("Workouts")
-            .navigationDestination(for: Routine.self) { RoutineDetailScreen(routine: $0) }
-            .navigationDestination(for: Movement.self) { MovementDetailScreen(movement: $0) }
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: Routine.self) { RoutineDetailScreen(routine: $0, day: day) }
+            .navigationDestination(for: Movement.self) { MovementDetailScreen(movement: $0, day: day) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
+                ToolbarItem(placement: .principal) { DayNavigator(day: $day) }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { showingNewRoutine = true } label: { Image(systemName: "folder.badge.plus") }
+                    Button { showingNewRoutine = true } label: { Image(systemName: "plus") }
                         .accessibilityLabel("New routine")
                 }
             }
@@ -42,8 +84,43 @@ struct WorkoutsScreen: View {
                 Button("Cancel", role: .cancel) { newRoutineName = "" }
                 Button("Create", action: addRoutine)
             }
+            .alert("Rename routine", isPresented: isRenaming) {
+                TextField("Name", text: $renameText)
+                Button("Cancel", role: .cancel) { renaming = nil }
+                Button("Save", action: saveRename)
+            }
+            .confirmationDialog("Delete \(pendingDelete?.name ?? "routine")?",
+                                isPresented: isConfirmingDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    if let pendingDelete { context.delete(pendingDelete) }
+                    pendingDelete = nil
+                }
+            } message: {
+                Text("This also deletes its movements and every set logged for them.")
+            }
             .task { seedIfNeeded() }
         }
+    }
+
+    // MARK: - Actions
+
+    private var isRenaming: Binding<Bool> {
+        Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+    }
+
+    private var isConfirmingDelete: Binding<Bool> {
+        Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
+    }
+
+    private func startRenaming(_ routine: Routine) {
+        renameText = routine.name
+        renaming = routine
+    }
+
+    private func saveRename() {
+        let name = renameText.trimmingCharacters(in: .whitespaces)
+        if let renaming, !name.isEmpty { renaming.name = name }
+        renaming = nil
     }
 
     private func addRoutine() {
@@ -51,10 +128,6 @@ struct WorkoutsScreen: View {
         newRoutineName = ""
         guard !name.isEmpty else { return }
         context.insert(Routine(name: name, order: routines.count))
-    }
-
-    private func delete(at offsets: IndexSet) {
-        for index in offsets { context.delete(routines[index]) }
     }
 
     private func move(from source: IndexSet, to destination: Int) {
@@ -120,6 +193,6 @@ struct RoutineRow: View {
 }
 
 #Preview {
-    WorkoutsScreen()
+    WorkoutsScreen(day: .constant(Date.now.startOfDay))
         .modelContainer(for: AppSchema.models, inMemory: true)
 }

@@ -48,6 +48,10 @@ final class Routine {
     @Relationship(deleteRule: .cascade, inverse: \Movement.routine)
     var movements: [Movement] = []
 
+    /// Days this routine was done (one session per day).
+    @Relationship(deleteRule: .cascade, inverse: \WorkoutSession.routine)
+    var sessions: [WorkoutSession] = []
+
     /// SwiftData to-many relationships are UNORDERED, so order is stored explicitly.
     var orderedMovements: [Movement] { movements.sorted { $0.order < $1.order } }
 
@@ -160,6 +164,44 @@ final class FoodEntry {
         self.sodiumMg = perServing.sodiumMg
         self.cholesterolMg = perServing.cholesterolMg
         self.potassiumMg = perServing.potassiumMg
+    }
+}
+
+// MARK: - Workout sessions: a routine attached to one calendar day
+
+@Model
+final class WorkoutSession {
+    /// Start of the calendar day this workout belongs to (not when it was entered),
+    /// so a workout can be back-filled on a past day.
+    var day: Date
+    var createdAt: Date
+    var routine: Routine?
+
+    init(day: Date) {
+        self.day = Calendar.current.startOfDay(for: day)
+        self.createdAt = .now
+    }
+
+    /// The session for `routine` on `day`, created if needed.
+    /// The relationship is set after insert: setting it inside init, before the object
+    /// is in a context, is a known SwiftData pitfall.
+    @discardableResult
+    static func ensure(for routine: Routine, on day: Date, in context: ModelContext) -> WorkoutSession {
+        let start = Calendar.current.startOfDay(for: day)
+        if let existing = routine.sessions.first(where: { $0.day == start }) { return existing }
+        let session = WorkoutSession(day: start)
+        context.insert(session)
+        session.routine = routine
+        return session
+    }
+}
+
+/// Timestamps for things logged "on" a day: now for today, otherwise noon that day.
+/// `sequence` adds a minute per earlier item so back-filled entries keep their order.
+enum DayLogging {
+    static func date(on day: Date, sequence: Int = 0, calendar: Calendar = .current) -> Date {
+        if calendar.isDateInToday(day) { return .now }
+        return calendar.startOfDay(for: day).addingTimeInterval(12 * 3600 + Double(sequence) * 60)
     }
 }
 

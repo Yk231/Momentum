@@ -2,9 +2,16 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
+/// Progress photos for one day only. Adding a photo saves it to that day.
 struct PhotoGalleryCard: View {
+    let day: Date
+
     @Environment(\.modelContext) private var context
-    @Query(sort: \ProgressPhoto.date, order: .reverse) private var photos: [ProgressPhoto]
+    @Query(sort: \ProgressPhoto.date) private var allPhotos: [ProgressPhoto]
+
+    private var photos: [ProgressPhoto] {
+        allPhotos.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }
+    }
 
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var selectedPhoto: ProgressPhoto?
@@ -24,7 +31,7 @@ struct PhotoGalleryCard: View {
             }
 
             if photos.isEmpty {
-                Text("Add your first progress photo to start your timeline.")
+                Text("No progress photos on this day.")
                     .foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -55,11 +62,14 @@ struct PhotoGalleryCard: View {
             isImporting = false
             pickerItems = []
         }
+        let targetDay = day   // the user could change days while photos load
+        var sequence = photos.count
         for item in items {
             guard let data = try? await item.loadTransferable(type: Data.self),
                   let jpeg = ImageProcessing.downsampledJPEG(from: data)
             else { continue }
-            context.insert(ProgressPhoto(date: .now, imageData: jpeg))
+            context.insert(ProgressPhoto(date: DayLogging.date(on: targetDay, sequence: sequence), imageData: jpeg))
+            sequence += 1
         }
     }
 }

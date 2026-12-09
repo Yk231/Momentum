@@ -33,7 +33,7 @@ struct RootTabView: View {
                 .tabItem { Label("Today", systemImage: "calendar") }
                 .tag(AppTab.home)
 
-            WorkoutsScreen()
+            WorkoutsScreen(day: $selectedDate)
                 .tabItem { Label("Workouts", systemImage: "dumbbell") }
                 .tag(AppTab.workouts)
 

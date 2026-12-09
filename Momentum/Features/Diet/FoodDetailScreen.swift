@@ -3,7 +3,9 @@ import SwiftData
 
 /// Pick a serving size and amount, see the macros update live, then add to the diary.
 struct FoodDetailScreen: View {
-    let product: FoodProduct
+    /// State so household portions can be added after they load.
+    @State private var product: FoodProduct
+    private let database: any FoodDatabase
     let meal: MealType
     let day: Date
     let onLogged: () -> Void
@@ -14,8 +16,10 @@ struct FoodDetailScreen: View {
     /// so tapping Add straight after typing would log the old amount.
     @State private var servingsText: String
 
-    init(product: FoodProduct, meal: MealType, day: Date, onLogged: @escaping () -> Void) {
-        self.product = product
+    init(product: FoodProduct, meal: MealType, day: Date,
+         database: any FoodDatabase = LiveFoodDatabase(), onLogged: @escaping () -> Void) {
+        _product = State(initialValue: product)
+        self.database = database
         self.meal = meal
         self.day = day
         self.onLogged = onLogged
@@ -78,6 +82,7 @@ struct FoodDetailScreen: View {
                 nutrientRow("Potassium", total.potassiumMg, "mg")
             }
         }
+        .task { await loadPortions() }
         .navigationTitle("Add Food")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -90,6 +95,17 @@ struct FoodDetailScreen: View {
     private func nutrientRow(_ name: String, _ value: Double, _ unit: String) -> some View {
         LabeledContent(name) {
             Text("\(FoodProduct.format(value)) \(unit)").monospacedDigit()
+        }
+    }
+
+    /// Generic foods arrive with only 100 g / 1 g / 1 oz options. Fetch real portions and,
+    /// if the user hasn't picked a serving yet, switch to the first one ("1 large").
+    private func loadPortions() async {
+        let initialServing = servingID
+        guard let portions = try? await database.portions(for: product), !portions.isEmpty else { return }
+        product = product.addingPortions(portions)
+        if servingID == initialServing, let first = product.defaultServing {
+            servingID = first.id
         }
     }
 

@@ -47,9 +47,11 @@ struct NumberField: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 90)
+            // fixedSize: never truncate ("years"); minWidth: short units still line up in a column.
             Text(unit)
                 .foregroundStyle(.secondary)
-                .frame(width: 36, alignment: .leading)
+                .fixedSize()
+                .frame(minWidth: 44, alignment: .leading)
         }
     }
 }

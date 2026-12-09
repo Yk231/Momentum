@@ -5,6 +5,12 @@ protocol FoodDatabase {
     func search(_ query: String) async throws -> [FoodProduct]
     /// Returns nil when no source knows the barcode.
     func lookup(barcode: String) async throws -> FoodProduct?
+    /// Household portions for a food, when the source has them separately from search.
+    func portions(for product: FoodProduct) async throws -> [(label: String, amount: Double)]
+}
+
+extension FoodDatabase {
+    func portions(for product: FoodProduct) async throws -> [(label: String, amount: Double)] { [] }
 }
 
 /// Search goes to USDA (generic + US branded foods). Barcodes go to Open Food Facts first
@@ -15,6 +21,12 @@ struct LiveFoodDatabase: FoodDatabase {
 
     func search(_ query: String) async throws -> [FoodProduct] {
         try await usda.search(query)
+    }
+
+    /// Only generic USDA foods need this; branded foods already carry their label serving.
+    func portions(for product: FoodProduct) async throws -> [(label: String, amount: Double)] {
+        guard product.isGeneric, let fdcId = product.fdcId else { return [] }
+        return try await usda.portions(fdcId: fdcId)
     }
 
     func lookup(barcode: String) async throws -> FoodProduct? {

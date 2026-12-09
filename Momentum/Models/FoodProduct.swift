@@ -24,8 +24,26 @@ struct FoodProduct: Identifiable, Hashable {
     var servingOptions: [ServingOption]
     /// Prefilled "number of servings". Recent foods reuse the amount logged last time.
     var suggestedServings: Double = 1
+    /// USDA id, used to fetch household portions for generic foods.
+    var fdcId: Int?
+    /// Lab-analyzed or survey food (USDA Foundation / SR Legacy / FNDDS) rather than a brand's label.
+    var isGeneric = false
+    /// Nutrition per 100 g (or 100 ml), when known. Lets portions be added later.
+    var per100: NutritionFacts?
 
     var defaultServing: ServingOption? { servingOptions.first }
+
+    /// Puts household portions ("1 large (50 g)") first, keeping the other options after them.
+    func addingPortions(_ portions: [(label: String, amount: Double)]) -> FoodProduct {
+        guard let per100, !portions.isEmpty else { return self }
+        var copy = self
+        let existing = Set(servingOptions.map { $0.label.lowercased() })
+        let added = portions
+            .filter { $0.amount > 0 && !existing.contains($0.label.lowercased()) }
+            .map { ServingOption(label: $0.label, facts: per100 * ($0.amount / 100)) }
+        copy.servingOptions = added + servingOptions
+        return copy
+    }
 }
 
 struct ServingOption: Identifiable, Hashable {

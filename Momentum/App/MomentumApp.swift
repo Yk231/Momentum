@@ -17,6 +17,7 @@ enum AppSchema {
         Routine.self,
         Movement.self,
         LiftSet.self,
+        WorkoutSession.self,
         FoodEntry.self,
         ProgressPhoto.self,
         Goal.self,
