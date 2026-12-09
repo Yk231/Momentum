@@ -1,0 +1,17 @@
+name = "vivalift-coach"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never committed):
+#   ANTHROPIC_API_KEY  — from console.anthropic.com
+#   APP_TOKEN          — any random string; must match CoachConfig.appToken in the app
+
+# 20 coach requests per minute per IP. One user message can take several requests
+# (one per tool round), so this allows roughly 5–10 messages a minute.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
